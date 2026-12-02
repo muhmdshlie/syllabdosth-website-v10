@@ -1,5 +1,5 @@
 /** Admin sidebar, in the same order as the old panel (payment menus left out for now). */
-export type NavItem = { label: string; href?: string; icon: string; children?: { label: string; href: string }[]; badge?: string };
+export type NavItem = { label: string; href?: string; icon: string; children?: { label: string; href: string }[]; badge?: string; access?: 'documents' };
 
 export const ADMIN_NAV: NavItem[] = [
   { label: 'Dashboard', href: '/admin', icon: 'dashboard' },
@@ -26,6 +26,12 @@ export const ADMIN_NAV: NavItem[] = [
     { label: 'Add Staff', href: '/admin/staff/new' },
   ] },
   { label: 'Media Library', href: '/admin/media', icon: 'media' },
+  // Shown only to admins with Company documents access (see lib/company-documents.ts).
+  { label: 'Company Documents', icon: 'documents', badge: 'documents', access: 'documents', children: [
+    { label: 'All Documents', href: '/admin/documents' },
+    { label: 'Add Document', href: '/admin/documents/new' },
+    { label: 'Expiring Soon', href: '/admin/documents?status=expiring' },
+  ] },
   { label: 'AI Assistant', href: '/admin/ai', icon: 'ai' },
   { label: 'Blog', icon: 'blog', children: [
     { label: 'All Posts', href: '/admin/blog' },

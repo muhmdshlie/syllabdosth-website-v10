@@ -125,6 +125,8 @@ const seeds: Record<string, () => Row[]> = {
     { key: 'live_class_reminder', name: 'Live class reminder', body: 'Reminder: {{title}} starts at {{time}}. Join: {{link}} - Syllabdosth', dlt_template_id: null, enabled: true },
   ],
   activity_log: () => [],
+  company_documents: () => [],
+  company_document_files: () => [],
   analytics_events: () => [],
   site_vitals: () => [],
 };

@@ -13,9 +13,10 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:", // course and CMS images can come from any https host
   "font-src 'self' data:",
-  // The browser never calls Supabase directly (only our own server does), so it is not listed here.
+  // The browser calls Supabase for one thing only: Admin → Company Documents sends files straight to private storage
+  // through one-time signed upload links (up to 20 MB, more than a server action accepts).
   // gtag.js also sends copies of hits to www.google.com/g/collect (seen with the real script), so that one host is allowed.
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://www.facebook.com",
+  `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://www.facebook.com${supabaseOrigin ? ` ${supabaseOrigin}` : ''}`,
   "frame-src 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",

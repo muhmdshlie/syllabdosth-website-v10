@@ -17,6 +17,7 @@ export const USER_STATUS = ol([['active', 'Active'], ['blocked', 'Blocked']]);
 export const PERMISSIONS = ol([
   ['all', 'Everything'], ['courses', 'Courses & lessons'], ['students', 'Students & enrolments'], ['instructors', 'Instructors'],
   ['bookings', 'Services & bookings'], ['blog', 'Blog'], ['cms', 'CMS & website'], ['marketing', 'Marketing'], ['support', 'Support'], ['reports', 'Reports'],
+  ['documents', 'Company documents'],
 ]);
 
 const published: Field = { name: 'published', label: 'Published (visible on the website)', type: 'bool', default: true };
@@ -277,7 +278,7 @@ const R: Resource[] = [
       { name: 'email', label: 'Email', type: 'email' },
       { name: 'phone', label: 'Phone', type: 'text' },
       { name: 'user_id', label: 'Login account (gives admin access)', type: 'relation', to: 'users', full: true, help: 'Their account’s role becomes Admin. Remove the link to take access away.' },
-      { name: 'permissions', label: 'Responsibilities', type: 'multiselect', options: PERMISSIONS, full: true, help: 'For your records: every admin can open every page.' },
+      { name: 'permissions', label: 'Responsibilities', type: 'multiselect', options: PERMISSIONS, full: true, help: 'For your records, except Company Documents: only an active staff member with a login and “Everything” or “Company documents” can open those. Only people with that access can give it.' },
     ],
   },
 

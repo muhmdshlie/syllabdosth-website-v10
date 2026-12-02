@@ -15,6 +15,8 @@ type Props = {
   badges: Record<string, number>;
   alerts: { label: string; count: number; href: string }[];
   demo: boolean;
+  /** Sections only some admins can open (Company Documents). */
+  access?: { documents?: boolean };
 };
 
 const pathOf = (href: string) => href.split('#')[0].split('?')[0];
@@ -29,7 +31,7 @@ function activeChild(pathname: string, item: NavItem) {
   return hits.sort((a, b) => pathOf(b.href).length - pathOf(a.href).length)[0]?.href;
 }
 
-export function AdminFrame({ children, logo, user, badges, alerts, demo }: Props) {
+export function AdminFrame({ children, logo, user, badges, alerts, demo, access = {} }: Props) {
   const pathname = usePathname() ?? '/admin';
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -64,7 +66,7 @@ export function AdminFrame({ children, logo, user, badges, alerts, demo }: Props
         </div>
         <nav className="adm-scroll flex-1 overflow-y-auto px-3 py-4">
           <ul className="space-y-1">
-            {ADMIN_NAV.map((item) => <NavEntry key={item.label} item={item} pathname={pathname} collapsed={collapsed} badge={item.badge ? badges[item.badge] : 0} />)}
+            {ADMIN_NAV.filter((item) => !item.access || access[item.access]).map((item) => <NavEntry key={item.label} item={item} pathname={pathname} collapsed={collapsed} badge={item.badge ? badges[item.badge] : 0} />)}
           </ul>
         </nav>
         {demo && <p className={`m-3 rounded-lg bg-white/5 p-3 text-[12px] leading-snug text-[#A9A9B8] ${collapsed ? 'lg:hidden' : ''}`}>Demo mode: changes are kept in memory until the server restarts.</p>}

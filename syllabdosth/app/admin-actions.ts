@@ -10,6 +10,7 @@ import { coerceValues } from '@/lib/admin/validate';
 import { requireRole, type CurrentUser } from '@/lib/auth';
 import { getContent, resetContent, saveContent } from '@/lib/cms/content';
 import { CONTENT } from '@/lib/cms/schema';
+import { canChangeDocumentsAccess, documentsGrantee } from '@/lib/company-documents';
 import { isDemo } from '@/lib/config';
 import * as data from '@/lib/data';
 import { inr } from '@/lib/format';
@@ -35,6 +36,7 @@ async function beforeSave(resource: string, id: string | null, values: Row, befo
     if (values.status === 'blocked') return 'You can’t block your own account.';
   }
   if (resource === 'staff' && before?.user_id === me.id && values.user_id !== me.id) return 'You can’t remove your own admin access.';
+  if (resource === 'staff') { const denied = await documentsAccessChange(before, { ...(before ?? {}), ...values }, me); if (denied) return denied; }
   if (resource === 'tickets') values.updated_at = new Date().toISOString();
   if (resource === 'quizzes' && Array.isArray(values.questions) && values.published && values.questions.length === 0) return 'Add at least one question before publishing the quiz.';
   if (resource === 'offers') return checkOffer({ ...(before ?? {}), ...values });
@@ -50,6 +52,12 @@ async function checkOffer(o: Row): Promise<string | null> {
   if (!course) return 'That course no longer exists.';
   if (!(Number(o.offer_price) < course.price)) return `Offer price must be lower than the course fee (${inr(course.price)}).`;
   return null;
+}
+
+/** Company Documents access comes from Staff records; only people who have it may give it or take it away. */
+async function documentsAccessChange(before: Row | null, after: Row | null, me: CurrentUser): Promise<string | null> {
+  if (documentsGrantee(before) === documentsGrantee(after)) return null;
+  return (await canChangeDocumentsAccess(me)) ? null : 'Only admins who can open Company Documents can give or remove that access.';
 }
 
 async function roleFor(userId: unknown, role: Role) {
@@ -128,13 +136,15 @@ export async function deleteRecordAction(fd: FormData) {
   const row = await crud.getRecord(r, id);
   if (!row) return;
   if (r.key === 'staff' && row.user_id === me.id) return;
-  let failed = '';
-  try {
-    await crud.deleteRecord(r, id);
-    if (r.key === 'staff' && row.user_id) await data.setProfileRole(String(row.user_id), 'learner');
-    await crud.logActivity(actorOf(me), 'delete', r.label, id, `Deleted ${r.singular} “${String(row[r.titleField] ?? id)}”`);
-  } catch (e) {
-    failed = e instanceof Error ? e.message : 'Could not delete';
+  let failed = r.key === 'staff' ? (await documentsAccessChange(row, null, me)) ?? '' : '';
+  if (!failed) {
+    try {
+      await crud.deleteRecord(r, id);
+      if (r.key === 'staff' && row.user_id) await data.setProfileRole(String(row.user_id), 'learner');
+      await crud.logActivity(actorOf(me), 'delete', r.label, id, `Deleted ${r.singular} “${String(row[r.titleField] ?? id)}”`);
+    } catch (e) {
+      failed = e instanceof Error ? e.message : 'Could not delete';
+    }
   }
   refresh();
   const back = s(fd, 'back');

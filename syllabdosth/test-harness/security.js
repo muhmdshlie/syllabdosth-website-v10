@@ -19,7 +19,7 @@ const BS = String.fromCharCode(92); // a backslash
 const ADMIN_PAGES = ['/admin', '/admin/students', '/admin/students/new', '/admin/students/demo-learner', '/admin/ai', '/admin/analytics',
   '/admin/cms', '/admin/cms/page.privacy', '/admin/login-methods', '/admin/media', '/admin/reports', '/admin/reports/enrollments',
   '/admin/settings', '/admin/settings/addons', '/admin/utility', '/admin/wallet', '/admin/wallet/ledger', '/admin/wallet/commissions',
-  '/admin/wallet/franchises', '/admin/wallet/payouts'];
+  '/admin/wallet/franchises', '/admin/wallet/payouts', '/admin/documents', '/admin/documents/new', '/admin/documents/demo-doc'];
 // What the browser sends on a client navigation from /admin: "the admin layout is already on screen".
 const TREE = encodeURIComponent(JSON.stringify(['', { children: ['(admin)', { children: ['admin', { children: ['__PAGE__', {}] }] }] }, null, null, true]));
 const EMAIL = /[a-z0-9._-]+@example\.com/;
