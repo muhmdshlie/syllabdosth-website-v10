@@ -40,7 +40,7 @@ export default async function HomePage() {
   const d = CONTENT['page.home'].defaults as unknown as Home;
   // Hero photo from the CMS; the 3D depth map only fits the original photo.
   const heroSrc = imageFallback(c.hero.image, DEFAULT_HERO_PHOTO);
-  const hero = { src: heroSrc, alt: c.hero.alt ?? '', depth: heroSrc === DEFAULT_HERO_PHOTO || c.hero.depth !== d.hero.depth ? c.hero.depth || undefined : undefined, focus: heroPhotos.main.focus };
+  const hero = { src: heroSrc, srcSet: heroSrc === DEFAULT_HERO_PHOTO ? heroPhotos.main.srcSet : undefined, fit: heroSrc === DEFAULT_HERO_PHOTO ? heroPhotos.main.fit : undefined, alt: c.hero.alt ?? '', depth: heroSrc === DEFAULT_HERO_PHOTO || c.hero.depth !== d.hero.depth ? c.hero.depth || undefined : undefined, focus: heroPhotos.main.focus };
   const scenes: StoryScene[] = c.story.map((s, i) => ({
     word: s.word, eyebrow: s.eyebrow, line: s.line,
     center: { src: imageFallback(s.image, d.story[i]?.image ?? heroSrc), alt: s.alt },
@@ -51,7 +51,7 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* 1 · Hero — framed photo opens to full-bleed as you scroll */}
+      {/* 1 · Hero — full-bleed winter photo; the headline lifts away as you scroll */}
       <HeroReveal photo={hero} stats={c.stats} copy={c.hero} />
 
       {/* 2 · Manifesto — words light up as you scroll */}

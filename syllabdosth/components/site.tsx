@@ -49,16 +49,16 @@ export async function Nav({ dark = false }: { dark?: boolean }) {
         </div>
       )}
       <div className="container-page pt-4">
-        <div className={`flex h-[60px] items-center justify-between gap-6 rounded-[10px] pl-5 pr-2 ${dark ? 'liquid-glass' : 'liquid-glass-light'}`}>
+        <div className={`flex h-[60px] items-center justify-between gap-4 xl:gap-6 rounded-[10px] pl-5 pr-2 ${dark ? 'liquid-glass' : 'liquid-glass-light'}`}>
           <Logo dark={dark} className="h-9 sm:h-10" site={site} />
-          <nav aria-label="Main" className="hidden items-center gap-9 lg:flex">
+          <nav aria-label="Main" className="hidden items-center gap-5 lg:flex xl:gap-9">
             {links.map((l) => (
               <Link key={l.href} href={l.href} className={`nav-link ${text}`}>{l.label}</Link>
             ))}
           </nav>
-          <div className="hidden items-center gap-6 lg:flex">
+          <div className="hidden items-center gap-4 lg:flex xl:gap-6">
             {account}
-            <Link href="/courses" className={`btn btn-sm ${dark ? 'bg-pearl text-noir hover:bg-white' : 'bg-noir text-pearl hover:bg-noir-mid'}`}>Explore courses</Link>
+            <Link href="/courses" className={`btn btn-sm whitespace-nowrap ${dark ? 'bg-pearl text-noir hover:bg-white' : 'bg-noir text-pearl hover:bg-noir-mid'}`}>Explore courses</Link>
           </div>
           <details className="relative lg:hidden">
             <summary className={`micro list-none cursor-pointer rounded-[6px] px-4 py-3 ${dark ? 'bg-white/10 text-pearl' : 'bg-noir text-pearl'}`}>Menu</summary>
@@ -68,8 +68,8 @@ export async function Nav({ dark = false }: { dark?: boolean }) {
                 <Link key={l.href} href={l.href} className="block rounded-[4px] px-3 py-3 font-display text-[13px] font-medium uppercase tracking-[0.14em] text-ink hover:bg-white/70">{l.label}</Link>
               ))}
               <div className="mt-2 grid gap-2">
-                <Link href="/courses" className="btn-primary w-full">Explore courses →</Link>
-                <Link href="/franchise" className="btn-secondary w-full">Franchise →</Link>
+                <Link href="/courses" className="btn-primary w-full whitespace-nowrap !px-4">Explore courses →</Link>
+                <Link href="/franchise" className="btn-secondary w-full whitespace-nowrap !px-4">Franchise →</Link>
               </div>
             </div>
           </details>

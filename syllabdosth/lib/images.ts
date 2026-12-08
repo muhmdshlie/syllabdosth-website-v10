@@ -122,8 +122,11 @@ export const heroPhotos = {
   main: {
     src: photo('refSaree'),
     alt: 'Four women in silk sarees with gold temple jewellery',
+    // smaller copy for phones and laptops; the HD file for large and high-density screens
+    srcSet: '/photos/saree-draping-1400.jpg 1400w, /photos/saree-draping-hd.jpg 2400w',
     depth: '/photos/saree-draping-depth.png', // depth map for the 3D effect (white = near)
     focus: [0.5, 0] as [number, number], // anchor to the top so their faces are always in frame
+    fit: { aspect: 2400 / 2960, facesBottom: 0.36 }, // photo shape, and where the lowest face (seated, centre) ends
   },
   a: { src: photo('refMehandiSage', 600), alt: 'Modern mehandi with pearl details' },
   b: { src: photo('refNailBoho', 500), alt: 'Hand-painted teal and terracotta nail art' },

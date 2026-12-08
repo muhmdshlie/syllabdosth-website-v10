@@ -15,6 +15,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { LuxeMotion } from '@/components/luxe';
 import { RevealOnScroll } from '@/components/motion';
+import { WinterLayer } from '@/components/winter/winter-layer';
 import { getContent, getSiteSettings } from '@/lib/cms/content';
 import { SITE_URL } from '@/lib/config';
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <RevealOnScroll />
         <LuxeMotion />
+        <WinterLayer />
       </body>
     </html>
   );

@@ -5,13 +5,16 @@
  * so the people in the photo move against the backdrop as the pointer moves: real parallax
  * from a single still. Falls back to the plain <img> if WebGL is unavailable or motion is reduced.
  *
- * Props: src (HD photo), depth (greyscale depth map, white = near), focus (object-position, 0–1),
+ * Props: src (HD photo), optional srcSet/sizes (smaller files for smaller screens; the WebGL layer reuses whichever
+ * file the browser picked), depth (greyscale depth map, white = near), focus (object-position, 0–1),
  * and strength of the effect.
  */
 import { useEffect, useRef, useState } from 'react';
 
 type Props = {
   src: string;
+  srcSet?: string;
+  sizes?: string;
   depth: string;
   alt: string;
   /** Which part of the photo stays in view when cropped, like object-position (0–1). */
@@ -37,8 +40,9 @@ void main(){
   gl_FragColor=texture2D(img,clamp(uv2,.001,.999));
 }`;
 
-export function DepthPhoto({ src, depth, alt, focus = CENTER, strength = 0.028, className = '' }: Props) {
+export function DepthPhoto({ src, srcSet, sizes, depth, alt, focus = CENTER, strength = 0.028, className = '' }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const photo = useRef<HTMLImageElement>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -76,13 +80,17 @@ export function DepthPhoto({ src, depth, alt, focus = CENTER, strength = 0.028, 
     };
 
     let raf = 0, alive = true, iw = 1, ih = 1;
+    // follows its own box, not just the window: the hero resizes the photo when the layout changes
+    const ro = new ResizeObserver(() => { resize(); if (alive) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
     const target = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
     const fine = window.matchMedia('(pointer: fine)').matches;
     const t0 = performance.now();
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = cv.clientWidth, h = cv.clientHeight;
+      // at most ~2560x1440 worth of pixels: the photo has no more detail than that, and 4K screens would otherwise
+      // run the shader on 8M pixels every frame
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / Math.max(1, w * h)));
       cv.width = Math.max(1, Math.round(w * dpr));
       cv.height = Math.max(1, Math.round(h * dpr));
       gl.viewport(0, 0, cv.width, cv.height);
@@ -117,7 +125,16 @@ export function DepthPhoto({ src, depth, alt, focus = CENTER, strength = 0.028, 
       if (e.isIntersecting && alive) raf = requestAnimationFrame(frame);
     });
 
-    Promise.all([load(src), load(depth)]).then(([im, dm]) => {
+    // the file the <img> chose from srcSet (already downloaded), so the texture costs no second download
+    const chosen = () => new Promise<string>((res) => {
+      const el = photo.current;
+      if (!el) return res(src);
+      if (el.complete && el.currentSrc) return res(el.currentSrc);
+      el.addEventListener('load', () => res(el.currentSrc || src), { once: true });
+      el.addEventListener('error', () => res(src), { once: true });
+    });
+
+    Promise.all([chosen().then(load), load(depth)]).then(([im, dm]) => {
       if (!alive) return;
       iw = im.naturalWidth; ih = im.naturalHeight;
       tex(im, 0); tex(dm, 1);
@@ -130,7 +147,7 @@ export function DepthPhoto({ src, depth, alt, focus = CENTER, strength = 0.028, 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       setReady(true);
       io.observe(cv);
-      window.addEventListener('resize', resize);
+      ro.observe(cv);
       if (fine) window.addEventListener('pointermove', onMove, { passive: true });
     }).catch(() => {});
 
@@ -138,7 +155,7 @@ export function DepthPhoto({ src, depth, alt, focus = CENTER, strength = 0.028, 
       alive = false;
       cancelAnimationFrame(raf);
       io.disconnect();
-      window.removeEventListener('resize', resize);
+      ro.disconnect();
       window.removeEventListener('pointermove', onMove);
     };
   }, [src, depth, strength, focus[0], focus[1]]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,7 +164,10 @@ export function DepthPhoto({ src, depth, alt, focus = CENTER, strength = 0.028, 
     <div className={`relative h-full w-full ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={photo}
         src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? sizes : undefined}
         alt={alt}
         fetchPriority="high"
         className="h-full w-full object-cover"

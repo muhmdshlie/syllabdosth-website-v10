@@ -90,19 +90,41 @@ export function ConsentManager({ ga, pixel }: { ga: string; pixel: string }) {
 const CHOICE_BTN = 'btn-sm whitespace-nowrap !px-3 !tracking-[0.12em]';
 
 function Banner({ marketing, onSave, onCustomize }: { marketing: boolean; onSave: (c: Choice) => void; onCustomize: () => void }) {
+  // While the banner is open, the page makes room for it: floating controls step aside on smaller screens and the
+  // home hero lifts its buttons above it (data-consent, --consent-h = how far up from the bottom it reaches; on large
+  // screens it sits under the header, --header-h). Placement rules: globals.css, .cookie-banner.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current, root = document.documentElement;
+    if (!el) return;
+    root.dataset.consent = 'open';
+    const sync = () => {
+      root.style.setProperty('--header-h', `${(document.querySelector('header')?.offsetHeight ?? 84) + 12}px`);
+      root.style.setProperty('--consent-h', `${Math.ceil(window.innerHeight - el.getBoundingClientRect().top) + 12}px`);
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    window.addEventListener('resize', sync);
+    return () => {
+      ro.disconnect(); window.removeEventListener('resize', sync);
+      delete root.dataset.consent; root.style.removeProperty('--consent-h'); root.style.removeProperty('--header-h');
+    };
+  }, []);
   return (
-    <div role="region" aria-labelledby="cookie-banner-title" data-testid="cookie-banner"
-      className="fixed inset-x-3 bottom-3 z-[60] max-h-[calc(100vh-24px)] overflow-y-auto rounded-card border border-line bg-pearl p-5 text-ink shadow-[0_24px_60px_-20px_rgba(11,11,11,.45)] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-[500px] sm:p-6">
+    <div ref={ref} role="region" aria-labelledby="cookie-banner-title" data-testid="cookie-banner"
+      className="cookie-banner rounded-card border border-line bg-pearl p-4 text-ink shadow-[0_24px_60px_-20px_rgba(11,11,11,.45)] sm:p-6">
       <p id="cookie-banner-title" className="eyebrow">Your privacy</p>
-      <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
+      {/* on short screens the text scrolls; the choices below always stay in view */}
+      <p className="cookie-banner-text mt-2 text-[13px] leading-relaxed text-ink-soft sm:text-[14px]">
         We use essential cookies to keep the site working and you signed in. With your permission we’d also use analytics cookies to see which pages and courses help people most. We never sell your data.{' '}
         <Link href="/legal/cookies" className="font-medium text-ink underline underline-offset-2">Cookie policy</Link>
       </p>
       {/* Accept and reject get the same weight, so neither choice is pushed. */}
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="cookie-banner-choices mt-4 grid gap-2">
         <button type="button" className={CHOICE_BTN + ' btn-primary'} onClick={() => onSave({ analytics: true, marketing })}>Accept all</button>
         <button type="button" className={CHOICE_BTN + ' btn-primary'} onClick={() => onSave({ analytics: false, marketing: false })}>Reject optional cookies</button>
-        <button type="button" className={CHOICE_BTN + ' btn-secondary sm:col-span-2'} onClick={onCustomize}>Customize</button>
+        <button type="button" className={CHOICE_BTN + ' btn-secondary'} onClick={onCustomize}>Customize</button>
       </div>
     </div>
   );

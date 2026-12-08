@@ -78,7 +78,7 @@
   .btn-ghost-dark { @apply btn liquid-glass text-pearl hover:bg-white/15; }
   .btn-sm { @apply px-4 py-2.5 text-[10.5px]; }
 
-  .nav-link { @apply relative py-1 font-display text-[12px] font-medium uppercase tracking-[0.16em]; }
+  .nav-link { @apply relative whitespace-nowrap py-1 font-display text-[12px] font-medium uppercase tracking-[0.16em]; }
   .nav-link::after { content: ''; @apply absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-current transition-transform duration-500; }
   .nav-link:hover::after { @apply scale-x-100; }
 
@@ -200,26 +200,281 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ============================================================ hero reveal (components/hero-reveal.tsx) */
 .hero-reveal { position: relative; height: 190vh; }
-.hero-photo {
-  position: absolute; inset: 0;
-  clip-path: inset(calc((1 - var(--s, 0)) * 15%) calc((1 - var(--s, 0)) * 27%) calc((1 - var(--s, 0)) * 18%) calc((1 - var(--s, 0)) * 27%) round calc((1 - var(--s, 0)) * 6px));
-}
+.hero-photo { position: absolute; inset: 0; overflow: hidden; }
 .hero-photo-inner {
-  /* the whole group (faces first) sits inside the frame, then grows to full-bleed as you scroll */
-  --h0: 0.68; --hy: 14.6vh;
+  /* full-bleed from the first frame; a slow push-back as you scroll */
   height: 100%; width: 100%; transform-origin: 50% 0;
-  transform: translate3d(0, calc((1 - var(--s, 0)) * var(--hy)), 0) scale(calc(var(--h0) + (1 - var(--h0)) * var(--s, 0)));
+  transform: scale(calc(1.07 - 0.07 * var(--s, 0)));
 }
+/* Between 4:9 and 2.2:1 the photo covers the screen. Past that (21:9+ monitors, short landscape phones, folded
+   phones) covering would crop faces away, so the photo keeps a 2.2:1 or 0.47:1 box and a blurred, darkened copy of it
+   (--hero-fill) fills the rest: no empty space, every face in frame. */
+.hero-photo::before {
+  content: ''; position: absolute; inset: -80px; display: none;
+  background: var(--hero-fill) center 18% / cover no-repeat; filter: blur(44px) brightness(0.5) saturate(0.85);
+}
+@media (min-aspect-ratio: 19/10) { .hero-photo-inner { transform: scale(calc(1.015 - 0.015 * var(--s, 0))); } }
+@media (min-aspect-ratio: 11/5) {
+  .hero-photo::before { display: block; }
+  .hero-photo-inner {
+    width: calc(100svh * 2.2); margin-inline: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+}
+@media (max-aspect-ratio: 4/9) {
+  .hero-photo::before { display: block; }
+  .hero-photo-inner {
+    height: calc(100vw * 100 / 47);
+    -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent); mask-image: linear-gradient(180deg, #000 82%, transparent);
+  }
+}
+/* The default photo (face positions known) is sized by hero-reveal.tsx so every face ends above the headline
+   (--pw/--ph, data-fit*). Where that makes it narrower than the screen it anchors right and the blurred copy
+   continues it on the left, behind the headline; where shorter, the copy continues it below. */
+.hero-reveal [data-fit] .hero-photo::before { display: none; }
+.hero-reveal [data-fit] .hero-photo-inner { width: var(--pw); height: var(--ph); margin: 0 0 0 auto; -webkit-mask-image: none; mask-image: none; }
+.hero-reveal [data-fit-x='1'] .hero-photo::before, .hero-reveal [data-fit-y='1'] .hero-photo::before { display: block; }
+.hero-reveal [data-fit-x='1'] .hero-photo-inner { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%); mask-image: linear-gradient(90deg, transparent, #000 12%); }
+.hero-reveal [data-fit-y='1'] .hero-photo-inner { -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent); mask-image: linear-gradient(180deg, #000 82%, transparent); }
+.hero-reveal [data-fit-x='1'][data-fit-y='1'] .hero-photo-inner {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%), linear-gradient(180deg, #000 82%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 12%), linear-gradient(180deg, #000 82%, transparent); mask-composite: intersect;
+}
+/* after the first measurement, size changes (window resize, cookie banner) glide instead of jumping */
+.hero-reveal [data-fit-anim] .hero-photo-inner { transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1), height 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+/* with the photo anchored right, both small top lines stack on the left, over the blurred continuation, clear of
+   faces; where that band is too narrow for them they step aside (visibility keeps the layout) */
+.hero-reveal [data-fit-x='1'][data-side='1'] .hero-top { flex-direction: column; justify-content: flex-start; gap: 12px; }
+.hero-reveal [data-fit-x='1'][data-side='1'] .hero-top p { max-width: 240px; text-align: left; }
+.hero-reveal [data-fit-x='1'][data-side='0'] .hero-top { visibility: hidden; }
+/* near-square screens with the photo full width: the right-hand face reaches up to the top-right line */
+@media (max-aspect-ratio: 13/10) { .hero-reveal [data-fit-x='0'] .hero-top p:last-child { visibility: hidden; } }
+/* Winter grade: cool night tones over the warm photo, darker at the foot so the headline and stats stay readable. */
+.hero-grade { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(90% 80% at 50% 30%, rgba(60, 92, 140, 0.45), rgba(34, 58, 100, 0.85)); }
+.hero-winter { position: absolute; inset: 0; pointer-events: none; }
+.hero-winter::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(12, 20, 36, 0.62) 0%, rgba(14, 24, 42, 0.18) 26%, rgba(12, 18, 30, 0.2) 52%, rgba(6, 9, 16, 0.86) 100%),
+    radial-gradient(120% 90% at 50% 35%, transparent 45%, rgba(6, 10, 20, 0.55) 100%);
+}
+.hero-winter::after {
+  /* frost haze rising from the bottom edge and corners */
+  content: ''; position: absolute; inset: 0; mix-blend-mode: screen;
+  background:
+    radial-gradient(70% 38% at 0% 100%, rgba(196, 216, 240, 0.22), transparent 70%),
+    radial-gradient(70% 38% at 100% 100%, rgba(196, 216, 240, 0.2), transparent 70%),
+    linear-gradient(0deg, rgba(210, 226, 245, 0.10), transparent 22%);
+}
+/* Warm golden lights, out of focus, glowing against the cool tones. */
+.hero-lights { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; }
+.hero-lights i {
+  position: absolute; border-radius: 50%; filter: blur(6px);
+  background: radial-gradient(circle, rgba(255, 214, 150, 0.95) 0%, rgba(232, 172, 84, 0.5) 38%, rgba(232, 172, 84, 0) 70%);
+  animation: hero-twinkle var(--t, 5s) ease-in-out infinite; animation-delay: var(--d, 0s);
+}
+.hero-lights i:nth-child(1) { left: 4%; top: 18%; width: 46px; height: 46px; --t: 5.5s; }
+.hero-lights i:nth-child(2) { left: 11%; top: 9%; width: 22px; height: 22px; --t: 4.2s; --d: -1.4s; }
+.hero-lights i:nth-child(3) { left: 16%; top: 30%; width: 30px; height: 30px; --t: 6.2s; --d: -3s; }
+.hero-lights i:nth-child(4) { left: 7%; top: 42%; width: 16px; height: 16px; --t: 3.8s; --d: -2s; }
+.hero-lights i:nth-child(5) { right: 5%; top: 14%; width: 54px; height: 54px; --t: 6.8s; --d: -0.6s; }
+.hero-lights i:nth-child(6) { right: 13%; top: 26%; width: 24px; height: 24px; --t: 4.6s; --d: -2.6s; }
+.hero-lights i:nth-child(7) { right: 9%; top: 40%; width: 34px; height: 34px; --t: 5.9s; --d: -4.1s; }
+.hero-lights i:nth-child(8) { right: 19%; top: 8%; width: 14px; height: 14px; --t: 3.6s; --d: -1s; }
+.hero-lights i:nth-child(9) { left: 24%; top: 6%; width: 12px; height: 12px; --t: 4.9s; --d: -3.5s; }
+@keyframes hero-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.92); } 50% { opacity: 0.85; transform: scale(1.06); } }
 .hero-copy { opacity: calc(1 - var(--s, 0) * 1.9); transform: translateY(calc(var(--s, 0) * -90px)); }
 [data-past='1'] .hero-copy { pointer-events: none; }
 .hero-second { opacity: calc((var(--s, 0) - 0.55) * 3); transform: translateY(calc((1 - var(--s, 0)) * 50px)); }
 .hero-scroll { opacity: calc(1 - var(--s, 0) * 4); }
 @media (max-width: 767px) {
   .hero-reveal { height: 160vh; }
-  .hero-photo-inner { --h0: 0.885; --hy: 28.5svh; }
-  .hero-photo { clip-path: inset(calc((1 - var(--s, 0)) * 30%) calc((1 - var(--s, 0)) * 6%) calc((1 - var(--s, 0)) * 34%) calc((1 - var(--s, 0)) * 6%) round calc((1 - var(--s, 0)) * 6px)); }
+  .hero-lights i:nth-child(n+3) { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .hero-reveal { height: auto; } .hero-reveal > div { position: relative; } .hero-second, .hero-scroll { display: none; } }
+/* Short screens: the headline scales with the height and the gaps tighten, so headline, buttons and stats
+   always fit between the nav and the music player. */
+@media (max-height: 780px) {
+  .hero-copy.hero-copy { padding-top: 112px; }
+  .hero-copy .hero-actions { margin-top: 26px; gap: 20px; }
+}
+@media (min-width: 640px) and (max-width: 767px) { .hero-copy .h-display { font-size: min(84px, calc((100vw - 64px) / 7.4)); } }
+@media (max-height: 780px) and (min-width: 640px) { .hero-copy .h-display { font-size: min(84px, 14vh, calc((100vw - 64px) / 7.4)); } }
+@media (max-height: 780px) and (min-width: 1024px) { .hero-copy .h-display { font-size: min(118px, 15vh); } }
+/* narrow phones (and folded foldables): the headline scales with the width (the longer line is ~7.4em wide) so each line stays on one line */
+@media (max-width: 639px) { .hero-copy .h-display { font-size: min(48px, calc((100vw - 40px) / 7.4)); } }
+/* portrait phones and tablets: the small top lines would sit over the faces at these shapes, so they give way */
+@media (max-width: 1023px) and (orientation: portrait) { .hero-copy .hero-top { display: none; } .hero-copy.hero-copy { justify-content: flex-end; } }
+/* short phones: the small top lines give way, and everything sits at the bottom, clear of the nav */
+@media (max-height: 700px) and (max-width: 639px) {
+  .hero-copy.hero-copy { padding-top: 92px; padding-bottom: 84px; justify-content: flex-end; }
+  .hero-copy .hero-top { display: none; }
+  .hero-copy .h-display { font-size: min(48px, calc((100vw - 40px) / 7.4), 7.6vh); }
+  .hero-copy .hero-actions { margin-top: 18px; gap: 14px; }
+  .hero-copy .hero-ctas a { padding-block: 13px; }
+  .hero-copy .hero-stats { row-gap: 10px; }
+}
+/* landscape phones and very short windows: one compact band of buttons and stats */
+@media (max-height: 560px) and (orientation: landscape) {
+  .hero-copy.hero-copy { padding-top: 84px; padding-bottom: 64px; justify-content: flex-end; }
+  .hero-copy .hero-top, .hero-reveal .hero-scroll { display: none; }
+  .hero-copy .h-display { font-size: clamp(26px, 10.5vh, 64px); }
+  /* padding-right keeps the stats clear of the WhatsApp button in the corner */
+  .hero-copy .hero-actions { margin-top: 12px; padding-right: 56px; flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; }
+  .hero-copy .hero-ctas { gap: 8px; }
+  .hero-copy .hero-ctas a { padding: 10px 16px; font-size: 10.5px; }
+  .hero-copy .hero-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .hero-copy .hero-stats dd:nth-of-type(1) { font-size: 17px; }
+  .hero-copy .hero-stats dd:nth-of-type(2) { margin-top: 2px; max-width: none; white-space: nowrap; font-size: 8px !important; }
+}
+/* While the cookie banner is open on phones and tablets the hero keeps its headline and buttons clear of it:
+   held upright, everything lifts above the banner (the stats and small top lines wait where room is short);
+   on their side, the banner takes the right and the headline narrows to the left half. */
+@media (max-width: 1023px) and (orientation: portrait) {
+  html[data-consent] .hero-copy.hero-copy { padding-bottom: var(--consent-h, 96px); justify-content: flex-end; }
+  html[data-consent] .hero-copy .hero-top { display: none; }
+}
+@media (max-width: 639px) and (orientation: portrait), (max-width: 1023px) and (max-height: 760px) {
+  html[data-consent] .hero-copy .hero-stats { display: none; }
+}
+@media (max-width: 1023px) and (orientation: landscape) {
+  html[data-consent] .hero-copy .hero-stats { display: none; }
+  html[data-consent] .hero-copy .h-display { font-size: min(64px, calc((50vw - 64px) / 7.4)); }
+  html[data-consent] .hero-copy .hero-actions { max-width: calc(50vw - 40px); }
+}
+/* short laptops and TVs: while the cookie banner is open (top right) the headline narrows to the room on its left */
+@media (min-width: 1024px) and (max-height: 800px) {
+  html[data-consent] .hero-copy .h-display { font-size: min(118px, 15vh, calc((100vw - 560px) / 7.4)); }
+}
+@media (min-width: 1024px) and (max-height: 560px) and (orientation: landscape) {
+  html[data-consent] .hero-copy .h-display { font-size: max(26px, min(64px, 10.5vh, calc((100vw - 560px) / 7.4))); }
+}
+/* big monitors and TVs: the headline and stats grow with the screen inside the site's 1240px column */
+@media (min-width: 1920px) and (min-height: 1000px) {
+  .hero-copy .h-display { font-size: 140px; }
+  .hero-copy .hero-stats dd:nth-of-type(1) { font-size: 32px; }
+  .hero-copy .micro { font-size: 11px; }
+}
+@media (min-width: 2560px) and (min-height: 1300px) { .hero-copy .h-display { font-size: 156px; } }
+@media (prefers-reduced-motion: reduce) { .hero-reveal { height: auto; } .hero-reveal > div { position: relative; } .hero-second, .hero-scroll { display: none; } .hero-lights i { animation: none; opacity: 0.6; } .hero-reveal [data-fit-anim] .hero-photo-inner { transition: none; } }
+
+/* ============================================================ winter layer (components/winter) */
+.snowfall { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 35; pointer-events: none; }
+
+/* Sizes come from custom properties so each breakpoint only restates numbers. The player never covers the
+   WhatsApp button (max-width); for the cookie banner see .cookie-banner below. */
+.music-player {
+  --mp-x: 16px; --mp-y: 20px; --mp-btn: 40px; --mp-title: 17px; --mp-sub: 9.5px; --mp-vol: 84px; --mp-gap: 12px;
+  position: fixed; z-index: 50;
+  left: calc(var(--mp-x) + env(safe-area-inset-left, 0px));
+  bottom: calc(var(--mp-y) + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: var(--mp-gap); padding: 6px 16px 6px 6px;
+  max-width: calc(100vw - var(--mp-x) - 88px);
+  border-radius: 999px; color: #F4F1EA;
+  background: linear-gradient(135deg, rgba(30, 38, 54, 0.62) 0%, rgba(14, 18, 28, 0.55) 60%, rgba(40, 46, 60, 0.6) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.28), inset 0 -12px 22px -18px rgba(200, 220, 255, 0.35), 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+/* Cookie banner placement (components/consent.tsx): never over the nav, the hero's headline and buttons, or the
+   floating controls.
+   - large screens: top right, just under the header, over the photo only (headline, buttons, stats, player and
+     WhatsApp button all stay clear);
+   - phones and tablets held upright: along the bottom, at most ~half the screen; the hero lifts above it;
+   - phones and tablets on their side: bottom right, while the hero's headline and buttons keep the left.
+   When space is short the text scrolls; the choices always stay in view. */
+.cookie-banner {
+  position: fixed; z-index: 60; left: 12px; right: 12px; bottom: 12px;
+  display: flex; flex-direction: column; max-height: min(calc(100svh - 96px), 46svh);
+}
+.cookie-banner-text { min-height: 1.6em; overflow-y: auto; overscroll-behavior: contain; }
+.cookie-banner-choices { flex: none; }
+@media (min-width: 640px) and (orientation: portrait) { .cookie-banner { right: auto; left: 20px; bottom: 20px; width: 500px; } }
+@media (max-height: 700px) and (orientation: portrait) { .cookie-banner { max-height: 42svh; } }
+@media (max-width: 1023px) and (orientation: landscape) { .cookie-banner { left: auto; right: 12px; width: min(440px, 50vw); max-height: calc(100svh - 96px); } }
+@media (min-width: 1024px) { .cookie-banner { left: auto; right: 20px; top: var(--header-h, 96px); bottom: auto; width: 460px; max-height: min(calc(100svh - var(--header-h, 96px) - 20px), 32svh); } }
+@media (min-width: 640px) and (orientation: portrait), (min-width: 880px) and (orientation: landscape) {
+  .cookie-banner-choices { grid-template-columns: 1fr 1fr; }
+  .cookie-banner-choices > :last-child { grid-column: span 2; }
+}
+/* phones and tablets: while the banner is open, the floating player and WhatsApp button wait for the answer */
+@media (max-width: 1023px) { html[data-consent] :is(.music-player, [data-testid='whatsapp-button']) { opacity: 0; visibility: hidden; } }
+/* the mobile menu (below 1024px) sits in the header's stacking layer, so while it is open the floating layers that
+   would cover it (cookie banner, music player, WhatsApp button) step aside; they return when it closes */
+@media (max-width: 1023px) { html:has(header details[open]) :is([data-testid='cookie-banner'], .music-player, [data-testid='whatsapp-button']) { opacity: 0; visibility: hidden; } }
+.music-play {
+  display: grid; place-items: center; flex: none; width: var(--mp-btn); height: var(--mp-btn); border-radius: 999px; color: #1A140A;
+  background: radial-gradient(circle at 35% 30%, #F7DFAE 0%, #D9AE62 55%, #B8873C 100%);
+  box-shadow: 0 0 0 1px rgba(255, 230, 180, 0.35), 0 6px 18px -6px rgba(217, 174, 98, 0.75);
+  transition: transform 0.2s ease, box-shadow 0.3s ease; touch-action: manipulation;
+}
+.music-play svg { width: calc(var(--mp-btn) * 0.36); height: calc(var(--mp-btn) * 0.36); }
+@media (hover: hover) { .music-play:hover { transform: scale(1.06); } }
+.music-play:focus-visible, .music-vol-btn:focus-visible { outline: 2px solid #F7DFAE; outline-offset: 3px; }
+[data-state='playing'] .music-play { box-shadow: 0 0 0 1px rgba(255, 230, 180, 0.45), 0 0 22px -2px rgba(240, 196, 120, 0.7); }
+.music-spin { width: 38%; height: 38%; border-radius: 50%; border: 2px solid rgba(26, 20, 10, 0.25); border-top-color: #1A140A; animation: music-spin 0.8s linear infinite; }
+@keyframes music-spin { to { transform: rotate(360deg); } }
+.music-text { min-width: 0; }
+.music-title { display: flex; align-items: center; gap: 8px; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: var(--mp-title); line-height: 1.05; letter-spacing: 0.01em; white-space: nowrap; }
+.music-sub { margin-top: 2px; font-size: var(--mp-sub); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(244, 241, 234, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-eq { display: inline-flex; flex: none; align-items: flex-end; gap: 2px; height: 0.65em; opacity: 0; transition: opacity 0.3s ease; }
+.music-eq i { width: 2px; height: 100%; border-radius: 1px; background: #E9C27E; transform-origin: bottom; transform: scaleY(0.3); }
+[data-state='playing'] .music-eq { opacity: 1; }
+[data-state='playing'] .music-eq i { animation: music-eq 0.9s ease-in-out infinite alternate; }
+.music-eq i:nth-child(2) { animation-delay: -0.35s !important; animation-duration: 0.7s !important; }
+.music-eq i:nth-child(3) { animation-delay: -0.6s !important; animation-duration: 1.1s !important; }
+.music-eq i:nth-child(4) { animation-delay: -0.2s !important; animation-duration: 0.8s !important; }
+@keyframes music-eq { 0% { transform: scaleY(0.25); } 100% { transform: scaleY(1); } }
+
+/* volume: a tall transparent input (easy to grab on touch) drawing a thin track */
+.music-vol { display: flex; flex: none; align-items: center; gap: 6px; color: rgba(244, 241, 234, 0.7); }
+.music-vol input { -webkit-appearance: none; appearance: none; width: var(--mp-vol); height: 24px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-x; }
+.music-vol input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, #E9C27E var(--v, 60%), rgba(255, 255, 255, 0.22) var(--v, 60%)); }
+.music-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border-radius: 50%; background: #F7EBD3; box-shadow: 0 0 0 3px rgba(233, 194, 126, 0.3); }
+.music-vol input::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); }
+.music-vol input::-moz-range-progress { height: 3px; border-radius: 2px; background: #E9C27E; }
+.music-vol input::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #F7EBD3; box-shadow: 0 0 0 3px rgba(233, 194, 126, 0.3); }
+.music-vol input:focus-visible { outline: 2px solid #F7DFAE; outline-offset: 2px; border-radius: 4px; }
+.music-vol-btn { display: none; flex: none; place-items: center; width: 32px; height: 32px; margin-right: -8px; border-radius: 999px; color: rgba(244, 241, 234, 0.8); background: rgba(255, 255, 255, 0.08); touch-action: manipulation; }
+
+@media (pointer: coarse) {
+  .music-vol input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7.5px; }
+  .music-vol input::-moz-range-thumb { width: 18px; height: 18px; }
+}
+@media (max-width: 480px) {
+  .music-player { --mp-x: 12px; --mp-y: 16px; --mp-title: 15px; --mp-sub: 8px; --mp-vol: 60px; --mp-gap: 9px; padding-right: 12px; }
+  .music-sub { letter-spacing: 0.12em; }
+  .music-vol svg { display: none; }
+}
+/* very narrow phones (and folded foldables): the slider folds behind a volume button */
+@media (max-width: 379px) {
+  .music-player { --mp-vol: 96px; }
+  .music-vol-btn { display: grid; order: 4; }
+  .music-vol { order: 3; }
+  .music-vol { display: none; }
+  .music-player[data-vol='open'] .music-vol { display: flex; }
+  .music-player[data-vol='open'] .music-text { display: none; }
+}
+/* landscape phones and short windows: slimmer, tucked into the corner below the hero's compact band */
+@media (max-height: 560px) and (orientation: landscape) {
+  .music-player { --mp-y: 10px; --mp-x: 12px; --mp-btn: 34px; --mp-title: 14px; --mp-sub: 7.5px; }
+}
+/* big monitors and TVs: scale up so it stays in proportion */
+@media (min-width: 1920px) and (min-height: 900px) {
+  .music-player { --mp-x: 28px; --mp-y: 28px; --mp-btn: 48px; --mp-title: 20px; --mp-sub: 10.5px; --mp-vol: 104px; --mp-gap: 14px; padding-right: 20px; }
+}
+@media (min-width: 2560px) and (min-height: 1200px) {
+  .music-player { --mp-x: 40px; --mp-y: 40px; --mp-btn: 60px; --mp-title: 26px; --mp-sub: 13px; --mp-vol: 132px; --mp-gap: 18px; padding: 8px 26px 8px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-player { transition: none; }
+  [data-state='playing'] .music-eq i { animation: none; transform: scaleY(0.7); }
+}
+/* At the very end of a page nothing can scroll further, so the footer's last row (copyright, Cookie settings) keeps
+   clear of the floating player and WhatsApp button: bottom room as tall as they are, per player size above. */
+body:has(.music-player) footer { padding-bottom: 64px; }
+@media (min-width: 1920px) and (min-height: 900px) { body:has(.music-player) footer { padding-bottom: 80px; } }
+@media (min-width: 2560px) and (min-height: 1200px) { body:has(.music-player) footer { padding-bottom: 104px; } }
 
 /* ============================================================ split-screen story (components/craft-story.tsx) */
 .story2-photo-frame {
